@@ -916,6 +916,18 @@ a.button {
   min-width: 160px;
 }
 
+.records-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.records-toolbar .muted {
+  margin-right: auto;
+}
+
 .notice {
   margin: 0;
   padding: 10px 14px;
@@ -1530,26 +1542,11 @@ a.button {
   font-size: 1.3rem;
 }
 
-.balance-list,
 .collection-list,
 .collection-items {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.balance-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
-  font-variant-numeric: tabular-nums;
-}
-
-.balance-list li:first-child {
-  border-top: 0;
 }
 
 /* Spending collections */

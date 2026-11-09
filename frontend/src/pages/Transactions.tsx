@@ -20,10 +20,27 @@ import CategoryLabel from "../components/CategoryLabel";
 import { EditIcon, TrashIcon } from "../components/icons";
 import TransactionForm from "../components/TransactionForm";
 import { budgetFor } from "../lib/budgets";
-import { formatCurrency, formatDate, formatMonth, monthName } from "../lib/format";
+import { formatCurrency, formatDate, formatMonth, monthName, toIsoDate } from "../lib/format";
 import { UNCATEGORIZED_COLOR } from "../lib/options";
 
 const WHOLE_YEAR = 0;
+
+/** Filter value for "Sem categoria" / "Fora do orçamento". */
+const NONE = "none";
+
+/** Filters over the loaded period; "" means "all". Budget items match by name across months. */
+interface Filters {
+  category: string;
+  budgetItem: string;
+  account: string;
+  from: string;
+  to: string;
+}
+
+const NO_FILTERS: Filters = { category: "", budgetItem: "", account: "", from: "", to: "" };
+
+/** "" keeps the order the API returns (newest first). */
+type Sort = "" | "asc" | "desc";
 
 type Records =
   | { status: "loading" }
@@ -47,6 +64,8 @@ export default function Transactions() {
   const [reloadKey, setReloadKey] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [sort, setSort] = useState<Sort>("");
   const showForm = searchParams.get("nova") === "1";
 
   useEffect(() => {
@@ -86,6 +105,57 @@ export default function Transactions() {
     () => [...new Set(accounts?.map((a) => a.currency) ?? [])].sort(),
     [accounts],
   );
+
+  const itemNames = useMemo(
+    () => new Map(budgets.flatMap((b) => b.items.map((i) => [i.id, i.name] as const))),
+    [budgets],
+  );
+  const periodItemNames = useMemo(() => {
+    const inPeriod = budgets.filter(
+      (b) =>
+        b.year === year && (month === WHOLE_YEAR || b.month === month) && b.currency === currency,
+    );
+    const names = new Set(inPeriod.flatMap((b) => b.items.map((i) => i.name)));
+    return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }, [budgets, year, month, currency]);
+  const sortedCategories = useMemo(
+    () => [...categories].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+    [categories],
+  );
+  const periodStart = toIsoDate(year, month === WHOLE_YEAR ? 1 : month, 1);
+  const periodEnd =
+    month === WHOLE_YEAR
+      ? toIsoDate(year, 12, 31)
+      : toIsoDate(year, month, new Date(year, month, 0).getDate());
+
+  const shown = useMemo(() => {
+    if (records.status !== "ready") return [];
+    const { category, budgetItem, account, from, to } = filters;
+    const filtered = records.transactions.filter((tx) => {
+      if (category && String(tx.category_id ?? NONE) !== category) return false;
+      if (account && String(tx.account_id) !== account) return false;
+      if (budgetItem) {
+        const name = tx.budget_item_id !== null ? itemNames.get(tx.budget_item_id) : undefined;
+        if ((name ?? NONE) !== budgetItem) return false;
+      }
+      return (!from || tx.date >= from) && (!to || tx.date <= to);
+    });
+    if (!sort) return filtered;
+    const sign = sort === "asc" ? 1 : -1;
+    return filtered.sort((a, b) => sign * (Number(a.amount) - Number(b.amount)));
+  }, [records, filters, sort, itemNames]);
+  const filtering = Object.values(filters).some(Boolean);
+
+  function setFilter(key: keyof Filters, value: string) {
+    setFilters((current) => ({ ...current, [key]: value }));
+  }
+
+  // Dates outside the new period would hide everything, so they reset with it.
+  function changePeriod(nextYear: number, nextMonth: number) {
+    setYear(nextYear);
+    setMonth(nextMonth);
+    setFilters((current) => ({ ...current, from: "", to: "" }));
+  }
 
   function setShowForm(open: boolean) {
     setEditing(null);
@@ -203,7 +273,7 @@ export default function Transactions() {
           <select
             id="filter-month"
             value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
+            onChange={(e) => changePeriod(year, Number(e.target.value))}
           >
             <option value={WHOLE_YEAR}>Ano inteiro</option>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -215,7 +285,11 @@ export default function Transactions() {
         </label>
         <label className="field" htmlFor="filter-year">
           <span>Ano</span>
-          <select id="filter-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <select
+            id="filter-year"
+            value={year}
+            onChange={(e) => changePeriod(Number(e.target.value), month)}
+          >
             {yearOptions(today.getFullYear()).map((y) => (
               <option key={y} value={y}>
                 {y}
@@ -229,7 +303,11 @@ export default function Transactions() {
             <select
               id="filter-currency"
               value={currency}
-              onChange={(e) => setCurrency(e.target.value as Currency)}
+              onChange={(e) => {
+                setCurrency(e.target.value as Currency);
+                // Accounts are per currency.
+                setFilter("account", "");
+              }}
             >
               {currencies.map((c) => (
                 <option key={c} value={c}>
@@ -302,7 +380,7 @@ export default function Transactions() {
                           <button
                             type="button"
                             className="link-button"
-                            onClick={() => setMonth(m.month)}
+                            onClick={() => changePeriod(year, m.month)}
                             title={`Ver lançamentos de ${monthName(m.month)}`}
                           >
                             {monthName(m.month)}
@@ -325,8 +403,121 @@ export default function Transactions() {
             <h2 id="records-title" className="card-title">
               Registros — {periodLabel}
             </h2>
+            {records.transactions.length > 0 && (
+              <>
+                <div className="filters" role="group" aria-label="Filtrar registros">
+                  <label className="field" htmlFor="filter-category">
+                    <span>Categoria</span>
+                    <select
+                      id="filter-category"
+                      value={filters.category}
+                      onChange={(e) => setFilter("category", e.target.value)}
+                    >
+                      <option value="">Todas</option>
+                      <option value={NONE}>Sem categoria</option>
+                      {sortedCategories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.icon ? `${c.icon} ` : ""}
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field" htmlFor="filter-budget-item">
+                    <span>Categoria do orçamento</span>
+                    <select
+                      id="filter-budget-item"
+                      value={filters.budgetItem}
+                      onChange={(e) => setFilter("budgetItem", e.target.value)}
+                    >
+                      <option value="">Todas</option>
+                      <option value={NONE}>Fora do orçamento</option>
+                      {periodItemNames.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field" htmlFor="filter-account">
+                    <span>Conta</span>
+                    <select
+                      id="filter-account"
+                      value={filters.account}
+                      onChange={(e) => setFilter("account", e.target.value)}
+                    >
+                      <option value="">Todas</option>
+                      {accounts
+                        ?.filter((a) => a.currency === currency)
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label className="field" htmlFor="filter-from">
+                    <span>De</span>
+                    <input
+                      id="filter-from"
+                      type="date"
+                      value={filters.from}
+                      min={periodStart}
+                      max={filters.to || periodEnd}
+                      onChange={(e) => setFilter("from", e.target.value)}
+                    />
+                  </label>
+                  <label className="field" htmlFor="filter-to">
+                    <span>Até</span>
+                    <input
+                      id="filter-to"
+                      type="date"
+                      value={filters.to}
+                      min={filters.from || periodStart}
+                      max={periodEnd}
+                      onChange={(e) => setFilter("to", e.target.value)}
+                    />
+                  </label>
+                  <label className="field" htmlFor="sort-amount">
+                    <span>Ordenar</span>
+                    <select
+                      id="sort-amount"
+                      value={sort}
+                      onChange={(e) => setSort(e.target.value as Sort)}
+                    >
+                      <option value="">Por data (original)</option>
+                      <option value="asc">Valor: menor para o maior</option>
+                      <option value="desc">Valor: maior para o menor</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="records-toolbar">
+                  <span className="muted">
+                    {filtering
+                      ? `${shown.length} de ${records.transactions.length} lançamentos`
+                      : `${records.transactions.length} lançamentos`}
+                  </span>
+                  {sort && (
+                    <button type="button" className="button" onClick={() => setSort("")}>
+                      Limpar ordenação
+                    </button>
+                  )}
+                  {filtering && (
+                    <button
+                      type="button"
+                      className="button"
+                      onClick={() => setFilters(NO_FILTERS)}
+                    >
+                      Limpar filtros
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
             {records.transactions.length === 0 ? (
               <p className="empty">Nenhum lançamento neste período.</p>
+            ) : shown.length === 0 ? (
+              <p className="empty">Nenhum lançamento com esses filtros.</p>
             ) : (
               <div className="table-scroll">
                 <table className="data-table">
@@ -346,7 +537,7 @@ export default function Transactions() {
                     </tr>
                   </thead>
                   <tbody>
-                    {records.transactions.map((tx) => {
+                    {shown.map((tx) => {
                       const category =
                         tx.category_id !== null ? categoriesById.get(tx.category_id) : undefined;
                       const isIncome = tx.type === "income";

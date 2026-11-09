@@ -13,7 +13,8 @@ Sistema de gestão financeira pessoal.
 - Gráfico de gastos do mês por categoria (rosca + tabela com valores e %)
 - Gráfico de barras de **receitas vs despesas**, mês a mês, dentro de um ano (com totais do ano)
 - Saldo atual de cada conta e saldo total (um total por moeda)
-- **Lançamentos:** registros de despesas e receitas por mês ou pelo ano inteiro, com totais do período
+- **Lançamentos:** registros de despesas e receitas por mês ou pelo ano inteiro, com totais do período,
+  filtros por categoria, categoria do orçamento, conta e datas, e ordenação por valor
   e resumo mês a mês; adicionar despesa/receita escolhendo mês, ano, dia, categoria e conta; editar e
   excluir lançamentos; associar uma despesa a uma categoria do orçamento do mês (no formulário ou
   direto na lista)
@@ -36,8 +37,8 @@ Sistema de gestão financeira pessoal.
 - **Cartão de Crédito:** cartões vinculados a uma conta, compras à vista ou parceladas (até 48x,
   com categoria), faturas mês a mês (gráfico dos próximos 12 meses e detalhe de cada fatura) e
   exportação das parcelas para Lançamentos como despesas da conta vinculada, com a categoria da
-  compra. A exportação é por fatura (botão) ou automática a cada compra nova; cada parcela é
-  exportada uma vez só
+  compra e no item "Cartão de Crédito" do orçamento do mês (se existir). A exportação é manual,
+  por fatura ou pelas compras marcadas; cada parcela é exportada uma vez só
 - **Relatórios:** relatório mensal em **PDF** (por moeda) com receitas, despesas, saldo e taxa de
   economia comparados ao mês anterior, destaques, gráficos (receitas vs despesas dos últimos 6 meses,
   despesas por categoria, uso do orçamento), receitas por categoria, maiores despesas, saldo de cada

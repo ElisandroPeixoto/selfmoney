@@ -25,7 +25,7 @@ import {
 /** Share of the planned amount at which an item counts as "near the limit". */
 const NEAR_LIMIT = 0.8;
 
-type Status = "ok" | "near" | "over";
+type Status = "ok" | "near" | "exact" | "over";
 
 /** Bars as share of each item's planned amount, or as money spent against the planned amount. */
 type Mode = "percent" | "amount";
@@ -38,6 +38,7 @@ const MODES: { mode: Mode; label: string; title: string }[] = [
 const STATUS: Record<Status, { label: string; glyph: string; color: string }> = {
   ok: { label: "Dentro do planejado", glyph: "", color: "var(--accent)" },
   near: { label: "Perto do limite", glyph: "⚠", color: "var(--status-warning)" },
+  exact: { label: "No limite", glyph: "✓", color: "var(--positive)" },
   over: { label: "Limite excedido", glyph: "✕", color: "var(--status-critical)" },
 };
 
@@ -57,7 +58,15 @@ function toRows(budget: Budget): Row[] {
     const spent = Number(item.spent);
     // Spending on an item planned at zero is already over its limit.
     const ratio = planned > 0 ? spent / planned : spent > 0 ? Infinity : 0;
-    const status: Status = ratio > 1 ? "over" : ratio >= NEAR_LIMIT ? "near" : "ok";
+    // Compared in cents so float noise doesn't turn an exact match into "over".
+    const exact = planned > 0 && Math.round(spent * 100) === Math.round(planned * 100);
+    const status: Status = exact
+      ? "exact"
+      : ratio > 1
+        ? "over"
+        : ratio >= NEAR_LIMIT
+          ? "near"
+          : "ok";
     return { name: item.name, planned, spent, available: Number(item.available), ratio, status };
   });
 }

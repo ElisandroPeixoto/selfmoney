@@ -58,6 +58,7 @@ export const CATEGORY_ICONS: { icon: string; label: string }[] = [
   { icon: "💡", label: "Contas de casa" },
   { icon: "📱", label: "Celular e internet" },
   { icon: "🐶", label: "Pets" },
+  { icon: "🐱", label: "Gato" },
   { icon: "👶", label: "Filhos" },
   { icon: "🎁", label: "Presentes" },
   { icon: "💼", label: "Salário" },

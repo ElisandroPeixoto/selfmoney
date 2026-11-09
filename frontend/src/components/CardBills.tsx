@@ -297,6 +297,10 @@ export default function CardBills({ card, categories, version, onExported }: Pro
             Exportar para Lançamentos
           </button>
         </div>
+        <p className="hint">
+          As despesas exportadas entram no item “Cartão de Crédito” do orçamento do mês, quando ele
+          existe.
+        </p>
       </section>
     </>
   );

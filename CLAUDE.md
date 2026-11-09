@@ -126,7 +126,8 @@ Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:
   o calcula = max(0, receitas do mês e da moeda − soma planejada dos demais itens − `saving`). Por ser item
   real, entra em `planned`, aceita despesas e aparece nos gráficos. `extras` (resposta) é o valor bruto e
   pode ser negativo (a tela avisa). O item não é editável à mão e não vai para modelos nem cópias.
-  "Perto do limite" = a partir de 80% do planejado (`NEAR_LIMIT` em `BudgetChart.tsx`).
+  "Perto do limite" (amarelo) = a partir de 80% do planejado (`NEAR_LIMIT` em `BudgetChart.tsx`);
+  "No limite" (verde) = gasto exatamente igual ao planejado (em centavos); acima disso, vermelho.
 - **Movimentações** (`AccountMovement`: `transfer`, `deposit`, `withdrawal`): não pertencem a mês,
   não aparecem em Lançamentos nem em relatórios mensais, mas alteram saldos. **Justificativa obrigatória**
   (≥ 3 caracteres, aparada). Editar (`PATCH /api/movements/{id}`,
@@ -140,7 +141,9 @@ Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:
   gravadas**: `services.installment_amounts` divide o total em partes iguais, com os centavos que sobram
   na 1ª (o frontend repete a conta em `lib/cards.ts` só para a prévia). A moeda do cartão é a da conta
   vinculada. Exportar cria uma despesa por parcela na conta vinculada, com a categoria da compra (se
-  ainda for de despesa), datada no dia do vencimento (ou da compra) dentro do mês da fatura, e marca
+  ainda for de despesa), datada no dia do vencimento (ou da compra) dentro do mês da fatura, vinculada
+  ao item "Cartão de Crédito" do orçamento desse mês (nome sem diferenciar maiúsculas/acentos; só se o
+  orçamento existir e for da moeda da conta — `services.card_budget_item`), e marca
   `transactions.card_purchase_id` + `card_installment` (únicos juntos): cada parcela é exportada uma
   vez; excluir a despesa a deixa pendente de novo. Não há exportação automática: o envio é sempre manual, por
   fatura (`POST /bills/{y}/{m}/export`) ou por compra (`POST /purchases/export` com `purchase_ids`, que lança

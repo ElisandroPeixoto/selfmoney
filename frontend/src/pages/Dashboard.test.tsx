@@ -202,6 +202,7 @@ describe("Dashboard budget chart", () => {
     item(10, "Cartão de crédito", "1000", "500"),
     item(11, "Assinaturas", "100", "85"),
     item(12, "Taxas", "50", "60"),
+    item(13, "Lazer", "200.10", "200.10"),
   ]);
   const september = budget(2, 2026, 9, [item(20, "Mercado", "800", "100")]);
 
@@ -224,8 +225,9 @@ describe("Dashboard budget chart", () => {
       expect.stringMatching(/^Cartão de crédito.*50%Dentro do planejado$/),
       expect.stringMatching(/^Assinaturas.*85%Perto do limite$/),
       expect.stringMatching(/^Taxas.*120%Limite excedido$/),
+      expect.stringMatching(/^Lazer.*100%No limite$/),
     ]);
-    expect(card).toHaveTextContent("2 de 3 categorias dentro do limite");
+    expect(card).toHaveTextContent("3 de 4 categorias dentro do limite");
   });
 
   it("switches to another budget", async () => {

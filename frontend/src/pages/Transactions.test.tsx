@@ -370,3 +370,85 @@ describe("Transactions page", () => {
     expect(spy.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true);
   });
 });
+
+describe("Transactions filters and sorting", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 2, 20) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const fee: Transaction = {
+    id: 12,
+    description: "Tarifa",
+    amount: "40.00",
+    type: "expense",
+    date: "2026-03-10",
+    account_id: 2,
+    category_id: 5,
+    budget_item_id: 80,
+  };
+
+  async function renderRecords() {
+    setup({
+      "GET /api/budgets": () => ({ body: [marchBudget] }),
+      "GET /api/transactions": () => ({ body: [...march, fee] }),
+    });
+    renderApp("/lancamentos");
+    const records = await screen.findByRole("region", { name: /registros/i });
+    const descriptions = () =>
+      within(records)
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("cell")[1].textContent);
+    return { records, descriptions };
+  }
+
+  it("filters by category, budget item, account and date", async () => {
+    const { records, descriptions } = await renderRecords();
+    const group = within(records).getByRole("group", { name: "Filtrar registros" });
+
+    await userEvent.selectOptions(within(group).getByLabelText("Categoria"), "5");
+    expect(descriptions()).toEqual(["Supermercado", "Tarifa"]);
+    expect(records).toHaveTextContent("2 de 3 lançamentos");
+
+    await userEvent.selectOptions(within(group).getByLabelText("Categoria do orçamento"), "Taxas");
+    expect(descriptions()).toEqual(["Tarifa"]);
+
+    await userEvent.selectOptions(within(group).getByLabelText("Conta"), "1");
+    expect(within(records).getByText("Nenhum lançamento com esses filtros.")).toBeInTheDocument();
+
+    await userEvent.click(within(records).getByRole("button", { name: "Limpar filtros" }));
+    expect(descriptions()).toEqual(["Supermercado", "Salário", "Tarifa"]);
+
+    await userEvent.selectOptions(within(group).getByLabelText("Categoria"), "none");
+    expect(descriptions()).toEqual(["Salário"]);
+    await userEvent.selectOptions(within(group).getByLabelText("Categoria"), "");
+    await userEvent.selectOptions(
+      within(group).getByLabelText("Categoria do orçamento"),
+      "none",
+    );
+    expect(descriptions()).toEqual(["Supermercado", "Salário"]);
+    await userEvent.selectOptions(within(group).getByLabelText("Categoria do orçamento"), "");
+
+    await userEvent.type(within(group).getByLabelText("De"), "2026-03-06");
+    await userEvent.type(within(group).getByLabelText("Até"), "2026-03-12");
+    expect(descriptions()).toEqual(["Tarifa"]);
+  });
+
+  it("sorts by amount and clears the sorting", async () => {
+    const { records, descriptions } = await renderRecords();
+    const sort = within(records).getByLabelText("Ordenar");
+
+    await userEvent.selectOptions(sort, "asc");
+    expect(descriptions()).toEqual(["Tarifa", "Supermercado", "Salário"]);
+    await userEvent.selectOptions(sort, "desc");
+    expect(descriptions()).toEqual(["Salário", "Supermercado", "Tarifa"]);
+
+    await userEvent.click(within(records).getByRole("button", { name: "Limpar ordenação" }));
+    expect(descriptions()).toEqual(["Supermercado", "Salário", "Tarifa"]);
+    expect(sort).toHaveValue("");
+    expect(within(records).queryByRole("button", { name: "Limpar ordenação" })).toBeNull();
+  });
+});

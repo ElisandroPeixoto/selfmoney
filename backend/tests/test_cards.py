@@ -303,3 +303,32 @@ def test_deleting_the_account_or_category_unlinks_the_card(client: TestClient) -
     assert card["account_id"] is None
     # Its exported expenses went with the account, so the installment is pending again.
     assert card["pending_total"] == "1000.00"
+
+
+def test_export_counts_against_the_card_budget_item(client: TestClient) -> None:
+    ids = setup(client)
+    card_id = ids["card"]["id"]
+    sofa = purchase(client, card_id, installments=3)
+    november = post(client, "/api/budgets", {"year": 2026, "month": 11})
+    item = post(
+        client,
+        f"/api/budgets/{november['id']}/items",
+        {"name": "cartao de credito", "planned": "500"},
+    )
+    post(client, f"/api/budgets/{november['id']}/items", {"name": "Casa", "planned": "100"})
+    # December's budget has no card item; January's is in another currency.
+    post(client, "/api/budgets", {"year": 2026, "month": 12})
+    january = post(client, "/api/budgets", {"year": 2027, "month": 1, "currency": "USD"})
+    post(
+        client, f"/api/budgets/{january['id']}/items", {"name": "Cartão de Crédito", "planned": "1"}
+    )
+
+    export(client, card_id, sofa["id"])
+    rows = client.get("/api/transactions", params={"year": 2026}).json()
+    rows += client.get("/api/transactions", params={"year": 2027}).json()
+    links = sorted((t["date"], t["budget_item_id"]) for t in rows)
+    assert links == [("2026-11-20", item["id"]), ("2026-12-20", None), ("2027-01-20", None)]
+
+    spent = client.get(f"/api/budgets/{november['id']}").json()
+    card_item = next(i for i in spent["items"] if i["id"] == item["id"])
+    assert card_item["spent"] == "333.34"

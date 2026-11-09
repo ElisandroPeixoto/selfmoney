@@ -1,4 +1,5 @@
 import calendar
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -550,6 +551,24 @@ def card_bills(
     return bills
 
 
+CARD_BUDGET_ITEM = "Cartão de Crédito"
+
+
+def _name_key(name: str) -> str:
+    # Accent- and case-insensitive, so "cartao de credito" also matches.
+    decomposed = unicodedata.normalize("NFKD", name.strip().casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def card_budget_item(db: Session, year: int, month: int, currency: Currency) -> BudgetItem | None:
+    """The month's "Cartão de Crédito" budget item, if that budget exists in this currency."""
+    budget = db.scalar(select(Budget).where(Budget.year == year, Budget.month == month))
+    if budget is None or budget.currency != currency:
+        return None
+    key = _name_key(CARD_BUDGET_ITEM)
+    return next((i for i in budget.items if _name_key(i.name) == key), None)
+
+
 def _export_date(card: CreditCard, purchase: CardPurchase, year: int, month: int) -> date:
     day = card.due_day or purchase.date.day
     return date(year, month, min(day, calendar.monthrange(year, month)[1]))
@@ -563,6 +582,7 @@ def export_card_installments(
 ) -> int:
     """Create an expense for each pending installment (of one bill, or of some purchases).
 
+    Each expense counts against its month's "Cartão de Crédito" budget item, when there is one.
     Already exported installments are skipped. Doesn't commit.
     """
     if card.account_id is None:
@@ -570,6 +590,8 @@ def export_card_installments(
     purchases = {p.id: p for p in _card_purchases(db, card.id)}
     if purchase_ids is not None:
         purchases = {pid: purchases[pid] for pid in purchase_ids if pid in purchases}
+    currency = card.account.currency
+    budget_items: dict[tuple[int, int], BudgetItem | None] = {}
     created = 0
     for (year, month), installment in _installments(db, list(purchases.values())):
         if installment.transaction_id is not None or (bill and (year, month) != bill):
@@ -578,6 +600,9 @@ def export_card_installments(
         # The category may have become an income one since the purchase was added.
         category = purchase.category
         suffix = f" ({installment.number}/{purchase.installments})"
+        if (year, month) not in budget_items:
+            budget_items[year, month] = card_budget_item(db, year, month, currency)
+        budget_item = budget_items[year, month]
         db.add(
             Transaction(
                 description=purchase.description + (suffix if purchase.installments > 1 else ""),
@@ -588,6 +613,7 @@ def export_card_installments(
                 category_id=(
                     category.id if category and category.kind == TransactionType.EXPENSE else None
                 ),
+                budget_item_id=budget_item.id if budget_item else None,
                 card_purchase_id=purchase.id,
                 card_installment=installment.number,
             )
