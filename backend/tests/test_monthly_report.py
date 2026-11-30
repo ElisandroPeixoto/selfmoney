@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import AccountMovement, Currency
-from app.report_pdf import money, render_monthly_report
+from app.report_pdf import CRITICAL, POSITIVE, budget_status, money, render_monthly_report
+from app.schemas import BudgetItemRead
 from app.services import monthly_report
 
 
@@ -125,6 +126,59 @@ def test_pdf_shows_the_report(client: TestClient, db_session: Session) -> None:
     assert b"Feira &lt;grande&gt; &amp; cia" not in pdf
     assert b"(Feira <)" in pdf  # reportlab splits the line into text runs
     assert b"(> & cia)" in pdf
+
+
+def test_pdf_highlights_the_month_saving(client: TestClient, db_session: Session) -> None:
+    seed(client, db_session)
+    budget_id = client.get("/api/budgets").json()[0]["id"]
+
+    def pdf_with_saving(saving: str) -> bytes:
+        client.patch(f"/api/budgets/{budget_id}", json={"saving": saving})
+        report = monthly_report(db_session, 2026, 2, Currency.BRL, utc_offset_minutes=-180)
+        return render_monthly_report(report, compress=False)
+
+    # February: R$ 3.000 in, R$ 500 out, so R$ 2.500 left over.
+    pdf = pdf_with_saving("1000")
+    for text in (b"Saving do m", b"R$ 1.000,00", b"33% da receita", b"meta atingida"):
+        assert text in pdf
+    pdf = pdf_with_saving("3000")
+    assert b"faltaram" in pdf
+    assert b"R$ 500,00" in pdf
+    assert b"Nenhum valor definido" in pdf_with_saving("0")
+
+
+def test_budget_status_matches_the_app_chart() -> None:
+    def status(planned: str, spent: str) -> tuple[str, object]:
+        item = BudgetItemRead(
+            id=1,
+            name="Casa",
+            is_extras=False,
+            planned=Decimal(planned),
+            spent=Decimal(spent),
+            available=Decimal(planned) - Decimal(spent),
+        )
+        return budget_status(item)
+
+    assert status("100", "50")[0] == "Dentro do planejado"
+    assert status("100", "80")[0] == "Perto do limite"
+    assert status("200.10", "200.10") == ("No limite", POSITIVE)
+    assert status("100", "100.01") == ("Limite excedido", CRITICAL)
+    # Nothing planned and nothing spent isn't "at the limit".
+    assert status("0", "0")[0] == "Dentro do planejado"
+    assert status("0", "1")[0] == "Limite excedido"
+
+
+def test_pdf_shows_the_at_limit_status(client: TestClient, db_session: Session) -> None:
+    seed(client, db_session)
+    budget_id = client.get("/api/budgets").json()[0]["id"]
+    # "Casa" is planned at R$ 500 and has R$ 450 spent; spend the rest.
+    account_id = client.get("/api/accounts").json()[0]["id"]
+    item_id = client.get(f"/api/budgets/{budget_id}").json()["items"][0]["id"]
+    tx(client, account_id, "expense", "50", "2026-02-20", budget_item_id=item_id)
+
+    report = monthly_report(db_session, 2026, 2, Currency.BRL, utc_offset_minutes=-180)
+    pdf = render_monthly_report(report, compress=False)
+    assert pdf.count(b"(No limite)") == 2  # legend and the table row
 
 
 def test_pdf_endpoint(client: TestClient) -> None:

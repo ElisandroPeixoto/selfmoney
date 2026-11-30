@@ -41,10 +41,12 @@ Sistema de gestão financeira pessoal.
   por fatura ou pelas compras marcadas; cada parcela é exportada uma vez só
 - **Relatórios:** relatório mensal em **PDF** (por moeda) com receitas, despesas, saldo e taxa de
   economia comparados ao mês anterior, destaques, gráficos (receitas vs despesas dos últimos 6 meses,
-  despesas por categoria, uso do orçamento), receitas por categoria, maiores despesas, saldo de cada
+  despesas por categoria, uso do orçamento, com o Saving do mês em destaque), receitas por categoria, maiores despesas, saldo de cada
   conta no momento da geração, movimentações e lançamentos do mês
 - **Acesso por senha** (opcional em desenvolvimento, obrigatório em produção): tela de login,
-  sessão de 30 dias por aparelho e botão **Sair**. A senha fica na variável `APP_PASSWORD`
+  sessão de 24 horas por aparelho e botão **Sair**. A senha fica na variável `APP_PASSWORD`
+- **Sobre:** a versão atual fica ao lado do botão Sair; ao clicar, abre a página Sobre com o
+  histórico de versões
 - Alternância entre modo claro e escuro (persistida no navegador)
 - Fonte serifada (Source Serif 4, servida localmente via `@fontsource`)
 

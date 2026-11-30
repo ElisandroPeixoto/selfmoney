@@ -72,12 +72,13 @@ frontend/src/
   api/client.ts    fetch tipado; uma função por endpoint; tipos derivados de schema.d.ts
   api/schema.d.ts  GERADO — não editar à mão
   pages/           Dashboard, Transactions (Lançamentos), Budgets (Orçamentos), Movements, Accounts,
-                   Categories, Reports (Relatórios), CreditCards (Cartão de Crédito)
+                   Categories, Reports (Relatórios), CreditCards (Cartão de Crédito), About (Sobre)
   components/      CardPurchaseList (compras: marcar, enviar, editar, excluir), Sidebar, ThemeToggle, AccountsCard, SpendingChart, IncomeExpenseChart, BudgetChart, BudgetDetail,
                    BudgetProgress, TransactionForm, MovementForm, MovementEditor, CardForm, CardPurchaseForm, CardBills, MoneyInput, IconPicker, BankLogo, CategoryLabel, icons
   lib/format.ts    formatação pt-BR: moeda, %, mês, data, datas ISO
   lib/budgets.ts   budgetFor: orçamento de um mês/moeda (formulário e lista de Lançamentos)
   lib/download.ts  saveFile: entrega um Blob como download
+  lib/changelog.ts versões (CHANGELOG, APP_VERSION) para a página Sobre e o rodapé da Sidebar
   lib/cards.ts     meses (shiftMonth, <input type="month">) e divisão das parcelas para a prévia
   lib/options.ts   bancos, moedas, paleta de categorias, ícones de categoria, rótulos de movimentação
   theme/           ThemeProvider + useTheme (claro/escuro, salvo em localStorage)
@@ -91,7 +92,7 @@ frontend/src/
 
 Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:budgetId`,
 `/movimentacoes`, `/contas`, `/categorias`, `/relatorios`, `/cartoes` (`?cartao=id`), `/balancos`,
-`/colecoes` (`?colecao=id`).
+`/colecoes` (`?colecao=id`), `/sobre` (fora da navegação; aberta pela versão no rodapé).
 
 ## Domínio e regras de negócio
 
@@ -128,6 +129,7 @@ Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:
   pode ser negativo (a tela avisa). O item não é editável à mão e não vai para modelos nem cópias.
   "Perto do limite" (amarelo) = a partir de 80% do planejado (`NEAR_LIMIT` em `BudgetChart.tsx`);
   "No limite" (verde) = gasto exatamente igual ao planejado (em centavos); acima disso, vermelho.
+  O relatório PDF repete essas regras em `report_pdf.budget_status`; mantenha os dois iguais.
 - **Movimentações** (`AccountMovement`: `transfer`, `deposit`, `withdrawal`): não pertencem a mês,
   não aparecem em Lançamentos nem em relatórios mensais, mas alteram saldos. **Justificativa obrigatória**
   (≥ 3 caracteres, aparada). Editar (`PATCH /api/movements/{id}`,
@@ -163,7 +165,8 @@ Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:
   no relatório PDF), e o backend compara em UTC.
 - **Relatório PDF** (`GET /api/reports/monthly-pdf`): um mês e uma moeda; saldos das contas são os
   atuais (todas as moedas, sem somar moedas diferentes). Fonte Helvetica padrão do PDF (WinAnsi):
-  evite caracteres fora do Latin-1 como `−`, `≥`, emojis. Testes renderizam com `compress=False`
+  evite caracteres fora do Latin-1 como `−`, `≥`, emojis. O orçamento abre com o Saving do mês em
+  destaque (`saving_callout`), comparado ao saldo do mês. Testes renderizam com `compress=False`
   para procurar texto no PDF. Datas `YYYY-MM-DD` são formatadas à mão no frontend para não deslocar o dia.
 
 ## Acesso (senha)
@@ -248,5 +251,7 @@ Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:
   `icons.tsx`), testes com `mockApi`.
 - **Formatação:** não há Prettier no projeto; o código é formatado à mão em ~100 colunas. Se usar
   Prettier, use `--print-width 100` e só nos arquivos que você mudou.
+- **Nova versão:** adicionar a entrada no topo de `CHANGELOG` (`lib/changelog.ts`, textos em pt-BR) e
+  subir `version` em `frontend/package.json` para o mesmo número (um teste confere).
 - **Commits:** mensagens em inglês, no imperativo; não commitar `.env`, `*.db`, `.venv/`, `node_modules/`
   (já no `.gitignore`). Line endings fixados em LF (`.gitattributes`).

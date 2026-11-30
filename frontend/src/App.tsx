@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import type { AuthStatus } from "./api/client";
 import AuthGate from "./auth/AuthGate";
 import Sidebar from "./components/Sidebar";
+import About from "./pages/About";
 import Accounts from "./pages/Accounts";
 import BalanceChecks from "./pages/BalanceChecks";
 import Budgets from "./pages/Budgets";
@@ -32,6 +33,7 @@ export default function App({ authStatus }: { authStatus: AuthStatus }) {
             <Route path="/cartoes" element={<CreditCards />} />
             <Route path="/balancos" element={<BalanceChecks />} />
             <Route path="/colecoes" element={<Collections />} />
+            <Route path="/sobre" element={<About />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

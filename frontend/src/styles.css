@@ -217,6 +217,77 @@ h2 {
   padding-left: 0;
 }
 
+.version-link {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.version-link:hover,
+.version-link.active {
+  background: var(--bg);
+  color: var(--accent);
+}
+
+.version-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* About page */
+.changelog {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changelog > li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.changelog > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.changelog-version {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.changelog-date {
+  margin: 2px 0 8px;
+  font-size: 0.85rem;
+}
+
+.changelog ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.changelog ul li + li {
+  margin-top: 4px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .theme-toggle {
   display: inline-flex;
   align-items: center;

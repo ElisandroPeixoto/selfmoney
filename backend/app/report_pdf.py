@@ -40,9 +40,11 @@ POSITIVE = colors.HexColor("#1b7f3b")
 NEGATIVE = colors.HexColor("#c62828")
 WARNING = colors.HexColor("#fab219")
 CRITICAL = colors.HexColor("#d03b3b")
+POSITIVE_SOFT = colors.HexColor("#e7f4ea")
 
 # Matches NEAR_LIMIT in frontend/src/components/BudgetChart.tsx.
 NEAR_LIMIT = Decimal("0.8")
+CENT = Decimal("0.01")
 MAX_DONUT_SLICES = 7
 
 MONTHS = [
@@ -265,6 +267,9 @@ def kpis(report: MonthlyReport) -> Table:
 
 
 def budget_status(item: BudgetItemRead) -> tuple[str, colors.Color]:
+    # Same statuses and order as toRows in frontend/src/components/BudgetChart.tsx.
+    if item.planned > 0 and item.spent.quantize(CENT) == item.planned.quantize(CENT):
+        return "No limite", POSITIVE
     if item.planned > 0:
         ratio = item.spent / item.planned
     else:
@@ -486,13 +491,57 @@ def budget_chart(items: list[BudgetItemRead]) -> Drawing:
     return drawing
 
 
+def saving_callout(report: MonthlyReport) -> Table:
+    """The month's saving goal, set apart from the rest of the budget."""
+    assert report.budget is not None
+    cur = report.currency
+    saving = report.budget.saving
+    if saving <= 0:
+        note = "Nenhum valor definido para guardar neste mês."
+    else:
+        balance = report.income - report.expense
+        share = f" ({percent(saving / report.income)} da receita)" if report.income > 0 else ""
+        outcome = (
+            "meta atingida"
+            if balance >= saving
+            else f"faltaram <b>{money(saving - balance, cur)}</b> para a meta"
+        )
+        note = f"Meta de guardar neste mês{share}. Saldo do mês: {money(balance, cur)}, {outcome}."
+    value_style = ParagraphStyle(
+        "saving", STYLES["kpi_value"], fontSize=18, leading=22, textColor=POSITIVE
+    )
+    table = Table(
+        [
+            [p("<b>Saving do mês</b>", "kpi_label")],
+            [Paragraph(money(saving, cur), value_style)],
+            [p(note, "kpi_note")],
+        ],
+        colWidths=[CONTENT_WIDTH],
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), POSITIVE_SOFT),
+                ("LINEBEFORE", (0, 0), (0, -1), 4, POSITIVE),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, 0), 8),
+                ("TOPPADDING", (0, 1), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, -1), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -2), 2),
+            ]
+        )
+    )
+    return table
+
+
 def budget_section(report: MonthlyReport) -> list[Any]:
     budget = report.budget
     cur = report.currency
     if budget is None:
         return [p("Não há orçamento cadastrado para este mês nesta moeda.", "muted")]
+    saving = [saving_callout(report), Spacer(1, 8)]
     if not budget.items:
-        return [p("O orçamento deste mês ainda não tem categorias.", "muted")]
+        return [*saving, p("O orçamento deste mês ainda não tem categorias.", "muted")]
     summary = p(
         f"<b>{money(budget.spent, cur)}</b> gastos de {money(budget.planned, cur)} planejados "
         f"({percent(budget.spent / budget.planned) if budget.planned else '—'}). "
@@ -538,11 +587,20 @@ def budget_section(report: MonthlyReport) -> list[Any]:
         [
             ("Dentro do planejado", ACCENT),
             ("Perto do limite (80%+)", WARNING),
+            ("No limite", POSITIVE),
             ("Limite excedido", CRITICAL),
         ],
         label_width=105,
     )
-    return [summary, Spacer(1, 6), budget_chart(budget.items), chart_legend, Spacer(1, 8), table]
+    return [
+        *saving,
+        summary,
+        Spacer(1, 6),
+        budget_chart(budget.items),
+        chart_legend,
+        Spacer(1, 8),
+        table,
+    ]
 
 
 def accounts_section(report: MonthlyReport) -> list[Any]:

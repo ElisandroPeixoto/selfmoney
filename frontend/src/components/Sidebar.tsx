@@ -4,6 +4,7 @@ import { NavLink } from "react-router-dom";
 import logoDark from "../assets/brand/logo-dark.png";
 import logoLight from "../assets/brand/logo-light.png";
 import { useAuth } from "../auth/auth-context";
+import { APP_VERSION } from "../lib/changelog";
 import { useTheme } from "../theme/theme-context";
 import {
   BudgetIcon,
@@ -142,6 +143,14 @@ export default function Sidebar() {
             <LogoutIcon />
           </button>
         )}
+        <NavLink
+          to="/sobre"
+          className="version-link"
+          aria-label={`Versão ${APP_VERSION} — sobre o SelfMoney`}
+          title="Sobre e histórico de versões"
+        >
+          v{APP_VERSION}
+        </NavLink>
       </div>
     </aside>
   );
