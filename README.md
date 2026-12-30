@@ -14,7 +14,8 @@ Sistema de gestão financeira pessoal.
 - Gráfico de barras de **receitas vs despesas**, mês a mês, dentro de um ano (com totais do ano)
 - Saldo atual de cada conta e saldo total (um total por moeda)
 - **Lançamentos:** registros de despesas e receitas por mês ou pelo ano inteiro, com totais do período,
-  filtros por categoria, categoria do orçamento, conta e datas, e ordenação por valor
+  filtros por categoria, categoria do orçamento, conta (cada um aceita várias opções ao mesmo tempo)
+  e datas, e ordenação por valor
   e resumo mês a mês; adicionar despesa/receita escolhendo mês, ano, dia, categoria e conta; editar e
   excluir lançamentos; associar uma despesa a uma categoria do orçamento do mês (no formulário ou
   direto na lista)

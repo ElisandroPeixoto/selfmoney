@@ -18,6 +18,7 @@ import {
 } from "../api/client";
 import CategoryLabel from "../components/CategoryLabel";
 import { EditIcon, TrashIcon } from "../components/icons";
+import MultiSelect, { type MultiSelectOption } from "../components/MultiSelect";
 import TransactionForm from "../components/TransactionForm";
 import { budgetFor } from "../lib/budgets";
 import { formatCurrency, formatDate, formatMonth, monthName, toIsoDate } from "../lib/format";
@@ -28,16 +29,25 @@ const WHOLE_YEAR = 0;
 /** Filter value for "Sem categoria" / "Fora do orçamento". */
 const NONE = "none";
 
-/** Filters over the loaded period; "" means "all". Budget items match by name across months. */
+/**
+ * Filters over the loaded period. The lists hold the picked values (empty means "all"): a record
+ * passes a list if it matches any of them, and it must pass every filter. Budget items match by
+ * name across months.
+ */
 interface Filters {
-  category: string;
-  budgetItem: string;
-  account: string;
+  category: string[];
+  budgetItem: string[];
+  account: string[];
   from: string;
   to: string;
 }
 
-const NO_FILTERS: Filters = { category: "", budgetItem: "", account: "", from: "", to: "" };
+const NO_FILTERS: Filters = { category: [], budgetItem: [], account: [], from: "", to: "" };
+
+/** Drops picked values that are no longer offered (another period or currency). */
+function onlyOffered(selected: string[], options: MultiSelectOption[]): string[] {
+  return selected.filter((value) => options.some((o) => o.value === value));
+}
 
 /** "" keeps the order the API returns (newest first). */
 type Sort = "" | "asc" | "desc";
@@ -118,9 +128,37 @@ export default function Transactions() {
     const names = new Set(inPeriod.flatMap((b) => b.items.map((i) => i.name)));
     return [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [budgets, year, month, currency]);
-  const sortedCategories = useMemo(
-    () => [...categories].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+  const categoryOptions = useMemo<MultiSelectOption[]>(
+    () => [
+      { value: NONE, label: "Sem categoria" },
+      ...[...categories]
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+        .map((c) => ({ value: String(c.id), label: `${c.icon ? `${c.icon} ` : ""}${c.name}` })),
+    ],
     [categories],
+  );
+  const budgetItemOptions = useMemo<MultiSelectOption[]>(
+    () => [
+      { value: NONE, label: "Fora do orçamento" },
+      ...periodItemNames.map((name) => ({ value: name, label: name })),
+    ],
+    [periodItemNames],
+  );
+  const accountOptions = useMemo<MultiSelectOption[]>(
+    () =>
+      (accounts ?? [])
+        .filter((a) => a.currency === currency)
+        .map((a) => ({ value: String(a.id), label: a.name })),
+    [accounts, currency],
+  );
+  const active = useMemo(
+    () => ({
+      ...filters,
+      category: onlyOffered(filters.category, categoryOptions),
+      budgetItem: onlyOffered(filters.budgetItem, budgetItemOptions),
+      account: onlyOffered(filters.account, accountOptions),
+    }),
+    [filters, categoryOptions, budgetItemOptions, accountOptions],
   );
   const periodStart = toIsoDate(year, month === WHOLE_YEAR ? 1 : month, 1);
   const periodEnd =
@@ -130,23 +168,23 @@ export default function Transactions() {
 
   const shown = useMemo(() => {
     if (records.status !== "ready") return [];
-    const { category, budgetItem, account, from, to } = filters;
+    const { category, budgetItem, account, from, to } = active;
     const filtered = records.transactions.filter((tx) => {
-      if (category && String(tx.category_id ?? NONE) !== category) return false;
-      if (account && String(tx.account_id) !== account) return false;
-      if (budgetItem) {
+      if (category.length && !category.includes(String(tx.category_id ?? NONE))) return false;
+      if (account.length && !account.includes(String(tx.account_id))) return false;
+      if (budgetItem.length) {
         const name = tx.budget_item_id !== null ? itemNames.get(tx.budget_item_id) : undefined;
-        if ((name ?? NONE) !== budgetItem) return false;
+        if (!budgetItem.includes(name ?? NONE)) return false;
       }
       return (!from || tx.date >= from) && (!to || tx.date <= to);
     });
     if (!sort) return filtered;
     const sign = sort === "asc" ? 1 : -1;
     return filtered.sort((a, b) => sign * (Number(a.amount) - Number(b.amount)));
-  }, [records, filters, sort, itemNames]);
-  const filtering = Object.values(filters).some(Boolean);
+  }, [records, active, sort, itemNames]);
+  const filtering = Object.values(active).some((value) => value.length > 0);
 
-  function setFilter(key: keyof Filters, value: string) {
+  function setFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
@@ -306,7 +344,7 @@ export default function Transactions() {
               onChange={(e) => {
                 setCurrency(e.target.value as Currency);
                 // Accounts are per currency.
-                setFilter("account", "");
+                setFilter("account", []);
               }}
             >
               {currencies.map((c) => (
@@ -406,56 +444,27 @@ export default function Transactions() {
             {records.transactions.length > 0 && (
               <>
                 <div className="filters" role="group" aria-label="Filtrar registros">
-                  <label className="field" htmlFor="filter-category">
-                    <span>Categoria</span>
-                    <select
-                      id="filter-category"
-                      value={filters.category}
-                      onChange={(e) => setFilter("category", e.target.value)}
-                    >
-                      <option value="">Todas</option>
-                      <option value={NONE}>Sem categoria</option>
-                      {sortedCategories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.icon ? `${c.icon} ` : ""}
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field" htmlFor="filter-budget-item">
-                    <span>Categoria do orçamento</span>
-                    <select
-                      id="filter-budget-item"
-                      value={filters.budgetItem}
-                      onChange={(e) => setFilter("budgetItem", e.target.value)}
-                    >
-                      <option value="">Todas</option>
-                      <option value={NONE}>Fora do orçamento</option>
-                      {periodItemNames.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="field" htmlFor="filter-account">
-                    <span>Conta</span>
-                    <select
-                      id="filter-account"
-                      value={filters.account}
-                      onChange={(e) => setFilter("account", e.target.value)}
-                    >
-                      <option value="">Todas</option>
-                      {accounts
-                        ?.filter((a) => a.currency === currency)
-                        .map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                  <MultiSelect
+                    id="filter-category"
+                    label="Categoria"
+                    options={categoryOptions}
+                    selected={active.category}
+                    onChange={(value) => setFilter("category", value)}
+                  />
+                  <MultiSelect
+                    id="filter-budget-item"
+                    label="Categoria do orçamento"
+                    options={budgetItemOptions}
+                    selected={active.budgetItem}
+                    onChange={(value) => setFilter("budgetItem", value)}
+                  />
+                  <MultiSelect
+                    id="filter-account"
+                    label="Conta"
+                    options={accountOptions}
+                    selected={active.account}
+                    onChange={(value) => setFilter("account", value)}
+                  />
                   <label className="field" htmlFor="filter-from">
                     <span>De</span>
                     <input

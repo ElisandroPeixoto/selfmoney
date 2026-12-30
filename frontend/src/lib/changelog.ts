@@ -9,6 +9,14 @@ export interface Release {
 // Add the new release at the top and bump "version" in package.json to match (a test checks it).
 export const CHANGELOG: Release[] = [
   {
+    version: "0.8.0",
+    date: "2026-12-29",
+    changes: [
+      "Lançamentos: filtros com várias opções ao mesmo tempo, por exemplo duas categorias, " +
+        "várias categorias do orçamento ou várias contas.",
+    ],
+  },
+  {
     version: "0.7.0",
     date: "2026-11-30",
     changes: [

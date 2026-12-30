@@ -78,6 +78,7 @@ frontend/src/
   lib/format.ts    formatação pt-BR: moeda, %, mês, data, datas ISO
   lib/budgets.ts   budgetFor: orçamento de um mês/moeda (formulário e lista de Lançamentos)
   lib/download.ts  saveFile: entrega um Blob como download
+  components/MultiSelect.tsx  dropdown de checkboxes para filtros com várias opções (ex.: Lançamentos)
   lib/changelog.ts versões (CHANGELOG, APP_VERSION) para a página Sobre e o rodapé da Sidebar
   lib/cards.ts     meses (shiftMonth, <input type="month">) e divisão das parcelas para a prévia
   lib/options.ts   bancos, moedas, paleta de categorias, ícones de categoria, rótulos de movimentação

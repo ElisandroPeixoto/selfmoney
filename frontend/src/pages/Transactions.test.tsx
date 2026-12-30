@@ -390,10 +390,21 @@ describe("Transactions filters and sorting", () => {
     budget_item_id: 80,
   };
 
-  async function renderRecords() {
+  const freela: Transaction = {
+    id: 13,
+    description: "Freela",
+    amount: "300.00",
+    type: "income",
+    date: "2026-03-25",
+    account_id: 2,
+    category_id: 6,
+    budget_item_id: null,
+  };
+
+  async function renderRecords(extra: Transaction[] = []) {
     setup({
       "GET /api/budgets": () => ({ body: [marchBudget] }),
-      "GET /api/transactions": () => ({ body: [...march, fee] }),
+      "GET /api/transactions": () => ({ body: [...march, fee, ...extra] }),
     });
     renderApp("/lancamentos");
     const records = await screen.findByRole("region", { name: /registros/i });
@@ -402,39 +413,90 @@ describe("Transactions filters and sorting", () => {
         .getAllByRole("row")
         .slice(1)
         .map((r) => within(r).getAllByRole("cell")[1].textContent);
-    return { records, descriptions };
+    const filters = within(records).getByRole("group", { name: "Filtrar registros" });
+    // Opens one of the dropdown filters and returns its checkboxes.
+    async function open(label: string) {
+      const name = within(filters).getByText(label, { selector: ".field-label" });
+      const button = name.parentElement?.querySelector("button") as HTMLElement;
+      if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
+      return {
+        button,
+        pick: (option: string | RegExp) =>
+          userEvent.click(within(filters).getByRole("checkbox", { name: option })),
+      };
+    }
+    return { records, descriptions, filters, open };
   }
 
   it("filters by category, budget item, account and date", async () => {
-    const { records, descriptions } = await renderRecords();
-    const group = within(records).getByRole("group", { name: "Filtrar registros" });
+    const { records, descriptions, filters, open } = await renderRecords();
 
-    await userEvent.selectOptions(within(group).getByLabelText("Categoria"), "5");
+    await (await open("Categoria")).pick(/Mercado/);
     expect(descriptions()).toEqual(["Supermercado", "Tarifa"]);
     expect(records).toHaveTextContent("2 de 3 lançamentos");
 
-    await userEvent.selectOptions(within(group).getByLabelText("Categoria do orçamento"), "Taxas");
+    await (await open("Categoria do orçamento")).pick("Taxas");
     expect(descriptions()).toEqual(["Tarifa"]);
 
-    await userEvent.selectOptions(within(group).getByLabelText("Conta"), "1");
+    await (await open("Conta")).pick("Nubank");
     expect(within(records).getByText("Nenhum lançamento com esses filtros.")).toBeInTheDocument();
 
     await userEvent.click(within(records).getByRole("button", { name: "Limpar filtros" }));
     expect(descriptions()).toEqual(["Supermercado", "Salário", "Tarifa"]);
 
-    await userEvent.selectOptions(within(group).getByLabelText("Categoria"), "none");
+    const category = await open("Categoria");
+    await category.pick("Sem categoria");
     expect(descriptions()).toEqual(["Salário"]);
-    await userEvent.selectOptions(within(group).getByLabelText("Categoria"), "");
-    await userEvent.selectOptions(
-      within(group).getByLabelText("Categoria do orçamento"),
-      "none",
-    );
+    await category.pick("Sem categoria");
+    const item = await open("Categoria do orçamento");
+    await item.pick("Fora do orçamento");
     expect(descriptions()).toEqual(["Supermercado", "Salário"]);
-    await userEvent.selectOptions(within(group).getByLabelText("Categoria do orçamento"), "");
+    await item.pick("Fora do orçamento");
 
-    await userEvent.type(within(group).getByLabelText("De"), "2026-03-06");
-    await userEvent.type(within(group).getByLabelText("Até"), "2026-03-12");
+    await userEvent.type(within(filters).getByLabelText("De"), "2026-03-06");
+    await userEvent.type(within(filters).getByLabelText("Até"), "2026-03-12");
     expect(descriptions()).toEqual(["Tarifa"]);
+  });
+
+  it("combines several values of the same filter", async () => {
+    const { records, descriptions, open } = await renderRecords([freela]);
+    expect(descriptions()).toEqual(["Supermercado", "Salário", "Tarifa", "Freela"]);
+
+    // Two categories at once: the records of either one.
+    const category = await open("Categoria");
+    await category.pick(/Mercado/);
+    expect(descriptions()).toEqual(["Supermercado", "Tarifa"]);
+    await category.pick(/Freelas/);
+    expect(descriptions()).toEqual(["Supermercado", "Tarifa", "Freela"]);
+    expect(category.button).toHaveTextContent("2 selecionadas");
+    expect(records).toHaveTextContent("3 de 4 lançamentos");
+
+    // Different filters still narrow each other down.
+    await (await open("Conta")).pick("Carteira");
+    expect(descriptions()).toEqual(["Tarifa", "Freela"]);
+
+    // Unchecking goes back one value at a time; the panel can clear its own filter.
+    // (Opening another dropdown closed this one.)
+    await (await open("Categoria")).pick(/Freelas/);
+    expect(descriptions()).toEqual(["Tarifa"]);
+    expect(category.button).toHaveTextContent("Mercado");
+    await userEvent.click(within(records).getByRole("button", { name: "Limpar seleção" }));
+    expect(category.button).toHaveTextContent("Todas");
+    expect(descriptions()).toEqual(["Tarifa", "Freela"]);
+  });
+
+  it("closes the dropdown with Escape or a click outside", async () => {
+    const { filters, open } = await renderRecords();
+    const category = await open("Categoria");
+    expect(within(filters).getByRole("group", { name: "Categoria" })).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    expect(within(filters).queryByRole("group", { name: "Categoria" })).toBeNull();
+    expect(category.button).toHaveAttribute("aria-expanded", "false");
+
+    await open("Categoria");
+    await userEvent.click(document.body);
+    expect(within(filters).queryByRole("group", { name: "Categoria" })).toBeNull();
   });
 
   it("sorts by amount and clears the sorting", async () => {
