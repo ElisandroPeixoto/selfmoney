@@ -22,7 +22,6 @@ export type BudgetItem = Schemas["BudgetItemRead"];
 export type BudgetItemCreate = Schemas["BudgetItemCreate"];
 export type BudgetItemUpdate = Schemas["BudgetItemUpdate"];
 export type BudgetTemplate = Schemas["BudgetTemplateRead"];
-export type BalanceCheck = Schemas["BalanceCheckRead"];
 export type SpendingCollection = Schemas["CollectionRead"];
 export type CollectionItemCreate = Schemas["CollectionItemCreate"];
 export type Movement = Schemas["MovementRead"];
@@ -293,18 +292,6 @@ export function saveBudgetAsTemplate(budgetId: number, name: string): Promise<Bu
 
 export function deleteBudgetTemplate(id: number): Promise<void> {
   return request<void>(`/budget-templates/${id}`, { method: "DELETE" });
-}
-
-export function fetchBalanceChecks(signal?: AbortSignal): Promise<BalanceCheck[]> {
-  return request<BalanceCheck[]>("/balance-checks", { signal });
-}
-
-export function recordBalanceCheck(): Promise<BalanceCheck> {
-  return request<BalanceCheck>("/balance-checks", { method: "POST" });
-}
-
-export function deleteBalanceCheck(id: number): Promise<void> {
-  return request<void>(`/balance-checks/${id}`, { method: "DELETE" });
 }
 
 export function fetchCollections(signal?: AbortSignal): Promise<SpendingCollection[]> {

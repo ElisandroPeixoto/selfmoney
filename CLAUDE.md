@@ -65,7 +65,7 @@ backend/app/
                    auth (status/login; `require_auth` protege todos os outros routers em main.py)
   auth.py          tokens de sessão (HMAC, expiram; chave = SECRET_KEY + APP_PASSWORD)
   seed.py          dados de exemplo
-backend/alembic/versions/   0001…0011 (numeração sequencial manual via --rev-id)
+backend/alembic/versions/   0001…0012 (numeração sequencial manual via --rev-id)
 backend/tests/              conftest (SQLite em memória + override de get_db), um arquivo por área
 
 frontend/src/
@@ -92,7 +92,7 @@ frontend/src/
 ```
 
 Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:budgetId`,
-`/movimentacoes`, `/contas`, `/categorias`, `/relatorios`, `/cartoes` (`?cartao=id`), `/balancos`,
+`/movimentacoes`, `/contas`, `/categorias`, `/relatorios`, `/cartoes` (`?cartao=id`),
 `/colecoes` (`?colecao=id`), `/sobre` (fora da navegação; aberta pela versão no rodapé).
 
 ## Domínio e regras de negócio
@@ -155,8 +155,6 @@ Rotas do frontend: `/` Dashboard, `/lancamentos`, `/orcamentos` e `/orcamentos/:
   parcelas já exportadas, valor/parcelas/datas ficam travados (409) e descrição/categoria só valem para as
   próximas parcelas lançadas. Excluir compra/cartão mantém as despesas exportadas (só desvincula); excluir a
   conta desvincula o cartão. Categoria usada em compra não pode virar receita (409).
-- **Balanços** (`BalanceCheck`): só um carimbo `created_at` (UTC) gravado ao apertar o botão na página
-  Balanços; lista com exclusão (`window.confirm`).
 - **Coleções** (`SpendingCollection`, `CollectionItem`): grupo nomeado (nome único) com moeda e
   itens (nome + valor > 0, sem unicidade). O total é somado em `services.collection_read`, nunca gravado.
   Independentes de lançamentos e orçamentos; só adicionar/remover itens (sem editar).

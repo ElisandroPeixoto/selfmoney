@@ -258,17 +258,6 @@ class CardPurchase(Base):
     category: Mapped[Category | None] = relationship()
 
 
-class BalanceCheck(Base):
-    """A moment at which the user reviewed their finances (a "balanço")."""
-
-    __tablename__ = "balance_checks"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC), index=True
-    )
-
-
 class SpendingCollection(Base):
     """A named group of recurring costs (e.g. subscriptions) whose amounts are summed."""
 

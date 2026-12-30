@@ -57,14 +57,6 @@ export const WalletIcon = () => (
   </Icon>
 );
 
-export const CheckIcon = () => (
-  <Icon>
-    <rect x="4" y="3" width="16" height="18" rx="2" />
-    <path d="m9 12 2 2 4-4" />
-    <path d="M9 7h6" />
-  </Icon>
-);
-
 export const CollectionIcon = () => (
   <Icon>
     <path d="m12 3 9 5-9 5-9-5z" />

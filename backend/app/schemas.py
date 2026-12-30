@@ -303,19 +303,6 @@ class MovementRead(BaseModel):
         return value.isoformat()
 
 
-class BalanceCheckRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    created_at: datetime
-
-    @field_serializer("created_at")
-    def as_utc(self, value: datetime) -> str:
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=UTC)
-        return value.isoformat()
-
-
 class CollectionCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     currency: Currency = Currency.BRL

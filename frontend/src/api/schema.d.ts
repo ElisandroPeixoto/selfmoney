@@ -567,41 +567,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/balance-checks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Balance Checks */
-        get: operations["list_balance_checks_api_balance_checks_get"];
-        put?: never;
-        /** Record Balance Check */
-        post: operations["record_balance_check_api_balance_checks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/balance-checks/{check_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Balance Check */
-        delete: operations["delete_balance_check_api_balance_checks__check_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/spending-collections": {
         parameters: {
             query?: never;
@@ -718,13 +683,6 @@ export interface components {
             auth_required: boolean;
             /** Authenticated */
             authenticated: boolean;
-        };
-        /** BalanceCheckRead */
-        BalanceCheckRead: {
-            /** Id */
-            id: number;
-            /** Created At */
-            created_at: string;
         };
         /**
          * Bank
@@ -2718,75 +2676,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CardExportResult"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_balance_checks_api_balance_checks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BalanceCheckRead"][];
-                };
-            };
-        };
-    };
-    record_balance_check_api_balance_checks_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BalanceCheckRead"];
-                };
-            };
-        };
-    };
-    delete_balance_check_api_balance_checks__check_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                check_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

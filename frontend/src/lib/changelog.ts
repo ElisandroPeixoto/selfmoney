@@ -9,6 +9,14 @@ export interface Release {
 // Add the new release at the top and bump "version" in package.json to match (a test checks it).
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.0",
+    date: "2026-12-29",
+    changes: [
+      "Removida a página Balanços.",
+      "Primeira versão estável do SelfMoney.",
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2026-12-29",
     changes: [

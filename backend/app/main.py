@@ -10,7 +10,6 @@ from app.database import Base, engine
 from app.routers import (
     accounts,
     auth,
-    balance_checks,
     budgets,
     cards,
     categories,
@@ -55,7 +54,6 @@ def create_app() -> FastAPI:
         budgets,
         movements,
         cards,
-        balance_checks,
         spending_collections,
     )
     for module in protected:
